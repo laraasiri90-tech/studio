@@ -30,7 +30,7 @@ function adopt(c,msg){const m=mergeSave(save,c);m.set=save.set;m.sound=save.soun
  if(changed){applySet();if(!$('s-title').hidden)title();else if(!$('s-studio').hidden)studio();if(msg)toast(msg)}return changed}
 const CFG=window.STUDIO_CFG||{};
 const CLOUD={kind:null,state:'local',user:null,busy:false,again:false,t:0,sb:null,ref:null,
- async init(){try{if(CFG.supabaseUrl&&CFG.supabaseKey)await this.initSB();else await this.initClaude()}catch(e){this.state='local'}updSaveNote();updAcct()},
+ async init(){try{if(CFG.supabaseUrl&&CFG.supabaseKey)await this.initSB();else await this.initClaude()}catch(e){this.state='local'}updAcct()},
  // claude.ai artifact: per-person private doc (works for the owner's organization)
  async initClaude(){if(!window.claude||!claude.use)return;const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
   const ref=db.doc('data/users/'+id+'/progress');const snap=await Promise.race([ref.get(),new Promise((_,r)=>setTimeout(()=>r(0),10000))]);this.kind='claude';this.ref=ref;this.state='cloud';
@@ -38,7 +38,7 @@ const CLOUD={kind:null,state:'local',user:null,busy:false,again:false,t:0,sb:nul
  // standalone site: Supabase account (email code)
  loadLib(){return window.supabase?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='js/vendor/supabase.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})},
  async initSB(){this.kind='sb';await this.loadLib();this.sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  this.sb.auth.onAuthStateChange((ev,ses)=>{const u=ses&&ses.user||null,was=this.user&&this.user.id;this.user=u;this.state=u?'cloud':'local';if(u&&u.id!==was)this.pull();updSaveNote();updAcct()});
+  this.sb.auth.onAuthStateChange((ev,ses)=>{const u=ses&&ses.user||null,was=this.user&&this.user.id;this.user=u;this.state=u?'cloud':'local';if(u&&u.id!==was)this.pull();updAcct()});
   const {data}=await this.sb.auth.getSession();this.user=data.session&&data.session.user||null;this.state=this.user?'cloud':'local';if(this.user)await this.pull()},
  async pull(){if(!this.user)return;const {data,error}=await this.sb.from('progress').select('data').eq('user_id',this.user.id).maybeSingle();if(error)return;
   if(data&&data.data&&data.data.done){adopt(data.data,'رجّعنا تقدمنا من الحساب.');if(!same(save,data.data))this.push()}else if(Object.keys(save.done).length)this.push()},
@@ -47,42 +47,45 @@ const CLOUD={kind:null,state:'local',user:null,busy:false,again:false,t:0,sb:nul
    if(this.kind==='claude')await this.ref.set({json:JSON.stringify(save),ts:save.ts||Date.now()});
    else if(this.kind==='sb'&&this.user){const {error}=await this.sb.from('progress').upsert({user_id:this.user.id,data:save,updated_at:new Date().toISOString()});if(error)throw error}
   }catch(e){if(this.kind==='claude'&&e&&e.code==='invalid_argument'){this.ref=null;this.state='local'}}
-  this.busy=false;updSaveNote();if(this.again){this.again=false;this.write()}},
+  this.busy=false;if(this.again){this.again=false;this.write()}},
  async sendCode(email){const {error}=await this.sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(error)throw error},
  async verify(email,token){const {error}=await this.sb.auth.verifyOtp({email,token,type:'email'});if(error)throw error},
  async google(){const {error}=await this.sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},
- async wipe(){clearTimeout(this.t);const {error}=await this.sb.from('progress').delete().eq('user_id',this.user.id);if(error)throw error;await this.sb.auth.signOut();this.user=null;this.state='local'},
+ async wipe(){clearTimeout(this.t);const r=await this.sb.rpc('delete_my_account');if(r.error){const {error}=await this.sb.from('progress').delete().eq('user_id',this.user.id);if(error)throw error}await this.sb.auth.signOut();this.user=null;this.state='local'},
  async signOut(){await this.write();await this.sb.auth.signOut();this.user=null;this.state='local'}};
-function updSaveNote(){const n=$('save-note');if(!n)return;n.textContent=CLOUD.state==='cloud'?(CLOUD.kind==='sb'?`تقدمنا يتحفظ تلقائياً في الحساب (${CLOUD.user.email})، ويرجع من أي جهاز.`:'تقدمنا يتحفظ تلقائياً في الحساب، ويرجع لو فتحنا اللعبة من جهاز ثاني بنفس الحساب.'):CLOUD.kind==='sb'?'تقدمنا محفوظ في هذا الجهاز. نسجّل دخول بالإيميل عشان ينحفظ في الحساب ويرجع من أي جهاز.':'تقدمنا يتحفظ في هذا الجهاز بس. عشان ننقله لجهاز ثاني أو نحميه من المسح، ناخذ رمز الحفظ.'}
 function updAcct(){const b=$('acct-bar');if(b)b.hidden=!(CLOUD.kind==='sb'&&!CLOUD.user&&Object.keys(save.done).length>0);
  const sn=$('t-savenote');if(sn&&CLOUD.kind==='sb')sn.textContent='التقدم ينحفظ في هذا المتصفح، ولما نسجّل دخول ينحفظ في حسابنا ويرجع من أي جهاز.';const t=$('t-acct');if(t){t.hidden=CLOUD.kind!=='sb';t.innerHTML=CLOUD.user?`${IC('cloud-upload')} مسجّلين بـ <b dir="ltr">${esc(CLOUD.user.email||'')}</b>، والتقدم يتحفظ في الحساب.`:`${IC('user')} لعبنا قبل من جهاز ثاني؟ <button class="linkbtn" data-acct>نسجّل دخول</button> ويرجع تقدمنا.`}}
 const okMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
 function acctSheet(){const u=CLOUD.user;openSheet(`<div class="sheet-h"><h2>${IC('user')}حسابي</h2><button class="xbtn" data-close aria-label="إغلاق">${IC('x')}</button></div><div class="sets">`+(u?
- `<p>مسجّلين بإيميل <b dir="ltr">${esc(u.email||'')}</b>. كل تقدمنا يتحفظ تلقائياً ويرجع من أي جهاز.</p><div class="row"><button class="btn alt" id="ac-out">${IC('log-out')} نسجّل خروج</button><button class="btn alt" id="ac-del">${IC('trash-2')} نحذف بياناتي</button></div>`:
+ `<p>مسجّلين بإيميل <b dir="ltr">${esc(u.email||'')}</b>. كل تقدمنا يتحفظ تلقائياً ويرجع من أي جهاز.</p><div class="row"><button class="btn alt" id="ac-out">${IC('log-out')} نسجّل خروج</button><button class="btn alt" id="ac-priv">${IC('shield-check')} الخصوصية والبيانات</button></div>`:
  (CFG.google?`<div class="row"><button class="btn gbtn" id="ac-google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg> نكمل بحساب قوقل</button></div><p class="note or">أو بالإيميل</p>`:'')+`<p>نكتب الإيميل ويوصلنا رمز من ٦ أرقام. ما نحتاج كلمة مرور.</p><label class="lbl" for="ac-mail">الإيميل</label><input id="ac-mail" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@example.com">
+ <label class="consent"><input type="checkbox" id="ac-ok18"> <span>قرأنا <button class="linkbtn" id="ac-priv" type="button">الخصوصية والأمان</button> ونوافق على حفظ الإيميل والتقدم. ولو العمر أقل من ١٨ فولي الأمر موافق.</span></label>
  <div class="row"><button class="btn" id="ac-send">${IC('mail')} نرسل الرمز</button></div>
  <div id="ac-step2" hidden><label class="lbl" for="ac-code">الرمز اللي وصل الإيميل</label><input id="ac-code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="10" placeholder="123456"><div class="row"><button class="btn" id="ac-ok">${IC('check')} ندخل</button></div></div>
- <p class="note">نستخدم الإيميل بس عشان نحفظ تقدمنا في اللعبة، وما نرسل عليه أي شي ثاني.</p>`)+`<p class="note" id="ac-msg" role="status"></p></div>`,async ev=>{const msg=t=>$('ac-msg').textContent=t;
-  if(ev.target.closest('#ac-send')){const m=$('ac-mail').value.trim();if(!okMail(m)){msg('نتأكد من كتابة الإيميل.');return}ev.target.closest('button').disabled=true;msg('نرسل…');
+ `)+`<p class="note" id="ac-msg" role="status"></p></div>`,async ev=>{const msg=t=>$('ac-msg').textContent=t;
+  if(ev.target.closest('#ac-send')){const m=$('ac-mail').value.trim();if(!okMail(m)){msg('نتأكد من كتابة الإيميل.');return}if(!$('ac-ok18').checked){msg('نقرأ «الخصوصية والأمان» ونوافق أول.');return}ev.target.closest('button').disabled=true;msg('نرسل…');
    try{await CLOUD.sendCode(m);$('ac-step2').hidden=false;$('ac-code').focus();msg('أرسلنا الرمز. لو ما وصل خلال دقيقة نشيّك على مجلد الرسائل غير المرغوبة.')}catch(e){msg(/rate|seconds/i.test(e.message||'')?'انتظر دقيقة قبل ما نرسل رمز ثاني.':'ما قدرنا نرسل الرمز. نتأكد من الإيميل ونجرب مرة ثانية.')}ev.target.closest('button').disabled=false}
   if(ev.target.closest('#ac-ok')){const m=$('ac-mail').value.trim(),c=$('ac-code').value.replace(/\D/g,'');if(c.length<6){msg('الرمز ٦ أرقام.');return}msg('نتحقق…');
    try{await CLOUD.verify(m,c);closeSheet();toast('سجّلنا الدخول. تقدمنا صار محفوظ في الحساب.');SND.win()}catch(e){msg('الرمز غلط أو انتهى. نطلب رمز جديد.')}}
-  if(ev.target.closest('#ac-del')){const b=ev.target.closest('button');if(!b.dataset.sure){b.dataset.sure=1;b.lastChild.textContent=' متأكدين؟ نضغط مرة ثانية';msg('بنحذف تقدمنا المحفوظ في الحساب نهائياً. اللي في هذا الجهاز يبقى.');return}
-   try{await CLOUD.wipe();closeSheet();toast('حذفنا بياناتنا من الحساب وسجّلنا خروج.')}catch(e){msg('ما قدرنا نحذف الحين. نجرب بعدين.')}}
-  if(ev.target.closest('#ac-google')){msg('نفتح قوقل…');try{await CLOUD.google()}catch(e){msg('ما قدرنا نفتح قوقل. نجرب بالإيميل.')}}
+  if(ev.target.closest('#ac-priv')){closeSheet();privSheet();return}
+  if(ev.target.closest('#ac-google')){if(!$('ac-ok18').checked){msg('نوافق على الخصوصية أول.');return}msg('نفتح قوقل…');try{await CLOUD.google()}catch(e){msg('ما قدرنا نفتح قوقل. نجرب بالإيميل.')}}
   if(ev.target.closest('#ac-out')){await CLOUD.signOut();closeSheet();toast('سجّلنا الخروج. التقدم باقي في هذا الجهاز وفي الحساب.')}})}
 function toast(t){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),3200)}
-const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
-async function exportCode(){const js=JSON.stringify(save);try{if(window.CompressionStream){const z=new Uint8Array(await new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());return 'STZ1.'+b64(z)}}catch(e){}return 'STJ1.'+b64(new TextEncoder().encode(js))}
-async function importCode(code){code=(code||'').replace(/\s+/g,'');const m=code.match(/^(STZ1|STJ1)\.([A-Za-z0-9+/=]+)$/);if(!m)throw 0;const bin=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0));let js;
- if(m[1]==='STZ1'){if(!window.DecompressionStream)throw 0;js=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text()}else js=new TextDecoder().decode(bin);
- const s=JSON.parse(js);if(!s||typeof s.done!=='object'||!Array.isArray(s.items))throw 0;for(const k in s.done)if(!byId(k))delete s.done[k];s.items=s.items.filter(k=>typeof k==='string');s.set=Object.assign({},save.set,s.set||{});return s}
-const VER=(window.STUDIO_CFG&&STUDIO_CFG.ver)||'1.7',NEWS=[
+const VER=(window.STUDIO_CFG&&STUDIO_CFG.ver)||'1.8',NEWS=[
+ {v:'1.8',d:'٢ ديسمبر ٢٠٢٦',items:['صفحة «الخصوصية والأمان»: وش نحفظ ووين، وشهادات أمان الخدمات اللي نستخدمها.','نحمّل نسخة من بياناتنا، أو نحذف الحساب نهائياً بضغطة.','حماية إضافية للموقع تمنع تشغيل أي كود من مصادر خارجية.']},
  {v:'1.7',d:'٢ ديسمبر ٢٠٢٦',items:['حسابات: نسجّل بالإيميل ويتحفظ تقدمنا ويرجع من أي جهاز.','نقدر نثبّت اللعبة على الجوال مثل التطبيق، وأي تحديث جديد يوصلنا تلقائياً.','لو لعبنا قبل التسجيل، تقدمنا ينضم للحساب وما يضيع شي.']},
- {v:'1.6',d:'٢ ديسمبر ٢٠٢٦',items:['الفحص صار أدق: أي نص ما ينقرى فوق الصورة أو صغير مرة ما يتسلّم، حتى لو باقي التصميم ممتاز.','خطوط المحاذاة والملاحظات صارت تظهر على كل الجوالات، وخط المنتصف يلقط أسهل باللمس.','ترتيب جديد للاستوديو: الحامل جنب الشباك، والقطة على السجادة.','رمز الحفظ: ننقل تقدمنا لأي جهاز من الإعدادات.']},
+ {v:'1.6',d:'٢ ديسمبر ٢٠٢٦',items:['الفحص صار أدق: أي نص ما ينقرى فوق الصورة أو صغير مرة ما يتسلّم، حتى لو باقي التصميم ممتاز.','خطوط المحاذاة والملاحظات صارت تظهر على كل الجوالات، وخط المنتصف يلقط أسهل باللمس.','ترتيب جديد للاستوديو: الحامل جنب الشباك، والقطة على السجادة.']},
  {v:'1.5',d:'١ ديسمبر ٢٠٢٦',items:['فئة جديدة «طلبات غريبة»: قطة تدوّر على نقطتها الحمراء، وشرطي يبي بوستر «مطلوب».','شريط علوي أنظف، وأيقونات بدل الرموز.','إعدادات: السطوع، الأصوات، وقت الاستوديو، المظهر الداكن، حجم الواجهة.']}];
 function newsSheet(){openSheet(`<div class="sheet-h"><h2>${IC('sparkles')}الجديد في الاستوديو</h2><button class="xbtn" data-close aria-label="إغلاق">${IC('x')}</button></div><div class="sets news">${NEWS.map(n=>`<h3>الإصدار <span class="pix">${n.v}</span> <span class="note">${n.d}</span></h3><ul>${n.items.map(t=>`<li>${t}</li>`).join('')}</ul>`).join('')}</div><div class="row"><button class="btn" data-close>يلا نكمل</button></div>`)}
 function checkNews(){if(save.seen===VER)return;const old=save.seen,had=Object.keys(save.done).length;save.seen=VER;persist();if(had&&old!==VER)setTimeout(newsSheet,400)}
+// privacy & security
+function privSheet(){openSheet(`<div class="sheet-h"><h2>${IC('shield-check')}الخصوصية والأمان</h2><button class="xbtn" data-close aria-label="إغلاق">${IC('x')}</button></div><div class="sets priv">${PRIV.html}
+ <div class="row"><button class="btn" id="pv-exp">${IC('download')} نحمّل نسخة من بياناتي</button>${CLOUD.user?`<button class="btn alt" id="pv-del">${IC('trash-2')} نحذف حسابي</button>`:''}</div>
+ <p class="note" id="pv-msg" role="status"></p><p class="note">آخر تحديث: ${PRIV.updated}${CFG.site?' · <a href="privacy.html" target="_blank" rel="noopener">الصفحة كاملة</a>':''}</p></div>`,async ev=>{
+  if(ev.target.closest('#pv-exp')){const data={exported:new Date().toISOString(),account:CLOUD.user?{email:CLOUD.user.email,id:CLOUD.user.id}:null,progress:save};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=url;l.download='studio-my-data.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);$('pv-msg').textContent='نزّلنا ملف بياناتنا: studio-my-data.json';SND.pick()}
+  if(ev.target.closest('#pv-del')){const b=ev.target.closest('button');if(!b.dataset.sure){b.dataset.sure=1;b.lastChild.textContent=' متأكدين؟ نضغط مرة ثانية';$('pv-msg').textContent='بنحذف الإيميل والتقدم من الحساب نهائياً. اللي في هذا الجهاز يبقى لين نضغط «نبدأ من جديد».';return}
+   try{await CLOUD.wipe();closeSheet();toast('حذفنا الحساب وبياناته نهائياً.')}catch(e){$('pv-msg').textContent='ما قدرنا نحذف الحين. نجرب بعد شوي أو نراسلنا.'}}})}
 // installable site + updates
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -98,14 +101,7 @@ function initSW(){if(!CFG.site||!('serviceWorker' in navigator)||(location.proto
   if(reg.waiting&&navigator.serviceWorker.controller)updateBar(reg);reg.addEventListener('updatefound',()=>watch(reg.installing));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),30*60*1000)}).catch(()=>{})}
 async function keepStorage(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}}
-function saveSheet(){openSheet(`<div class="sheet-h"><h2>${IC('save')}حفظ التقدم</h2><button class="xbtn" data-close aria-label="إغلاق">${IC('x')}</button></div>
- <div class="sets"><p class="note" id="save-note"></p>
- <h3>رمز الحفظ</h3><p>ننسخ الرمز ونحتفظ فيه بالملاحظات أو نرسله لنفسنا. يرجّع كل التصاميم والسمعة وقطع الاستوديو.</p>
- <div class="row"><button class="btn" id="sv-copy">${IC('copy')} ننسخ رمز الحفظ</button></div>
- <h3>نرجّع تقدم محفوظ</h3><textarea id="sv-in" rows="3" dir="ltr" spellcheck="false" aria-label="الصق رمز الحفظ هنا" placeholder="الصق رمز الحفظ هنا"></textarea>
- <div class="row"><button class="btn alt" id="sv-load">${IC('upload')} نرجّع التقدم</button></div><p class="note" id="sv-msg" role="status"></p></div>`,async ev=>{
-  if(ev.target.closest('#sv-copy')){const c=await exportCode();let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch(e){}const t=$('sv-in');t.value=c;if(!ok){t.focus();t.select()}$('sv-msg').textContent=ok?'نسخنا الرمز. نحفظه في مكان آمن.':'ما قدرنا ننسخ تلقائياً، الرمز ظاهر في المربع ومحدد، ننسخه يدوي.';SND.pick()}
-  if(ev.target.closest('#sv-load')){try{const s=await importCode($('sv-in').value);const n=Object.keys(s.done).length;save=s;persist();applySet();closeSheet();studio();toast(`رجّعنا التقدم: ${ar(n)} طلب.`);SND.win()}catch(e){$('sv-msg').textContent='الرمز ناقص أو غلط. ننسخه كامل ونجرب مرة ثانية.';SND.oops()}}});updSaveNote()}
+
 // ── sound (generated)
 let AC=null;
 function tone(f,d,type='square',v=.04,when=0){if(!save.sound||!save.set.vol)return;v*=[0,.45,1,1.8][save.set.vol];try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
@@ -123,13 +119,13 @@ function setSheet(){const s=save.set;const seg=(k,opts)=>`<div class="seg" role=
  <h3>الحركة</h3>${seg('motion',[['full','كاملة'],['calm','هادية']])}
  <h3>اللغة</h3>${seg('lang',[['ar','العربية'],['en','English · قريباً',1]])}
  <p class="note">التصاميم داخل اللعبة عربية لأنها تعلّم كانفا للمصممين العرب.</p>
- <h3>التنقل والتقدم</h3><div class="row"><button class="btn alt" id="set-home">${IC('house')} الشاشة الرئيسية</button>${CLOUD.kind==='sb'?`<button class="btn alt" data-acct>${IC('user')} ${CLOUD.user?'حسابي':'تسجيل الدخول'}</button>`:''}<button class="btn alt" id="set-save">${IC('save')} حفظ التقدم</button>${CFG.site?`<button class="btn alt" id="set-install">${IC('smartphone')} نثبّتها على الجوال</button>`:''}<button class="btn alt" id="set-news">${IC('sparkles')} الجديد</button><button class="btn alt" id="set-reset">${IC('trash-2')} نبدأ من جديد</button></div><p class="note">الإصدار <span class="pix">${VER}</span></p></div>`,ev=>{
+ <h3>التنقل والتقدم</h3><div class="row"><button class="btn alt" id="set-home">${IC('house')} الشاشة الرئيسية</button>${CLOUD.kind==='sb'?`<button class="btn alt" data-acct>${IC('user')} ${CLOUD.user?'حسابي':'تسجيل الدخول'}</button>`:''}<button class="btn alt" id="set-priv">${IC('shield-check')} الخصوصية والأمان</button>${CFG.site?`<button class="btn alt" id="set-install">${IC('smartphone')} نثبّتها على الجوال</button>`:''}<button class="btn alt" id="set-news">${IC('sparkles')} الجديد</button><button class="btn alt" id="set-reset">${IC('trash-2')} نبدأ من جديد</button></div><p class="note">الإصدار <span class="pix">${VER}</span></p></div>`,ev=>{
   const b=ev.target.closest('[data-k]');if(b&&!b.disabled){const k=b.dataset.k,v=b.dataset.v;s[k]=['vol','size'].includes(k)?+v:v;applySet();persist();SND.pick();
    b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(k==='time'||k==='theme')refreshScenes();return}
-  if(ev.target.closest('#set-save')){closeSheet();saveSheet();return}if(ev.target.closest('#set-news')){closeSheet();newsSheet();return}if(ev.target.closest('#set-install')){closeSheet();installSheet();return}if(ev.target.closest('#set-reset')){closeSheet();$('reset').click();return}if(ev.target.closest('#set-home')){closeSheet();title()}});
+  if(ev.target.closest('#set-priv')){closeSheet();privSheet();return}if(ev.target.closest('#set-news')){closeSheet();newsSheet();return}if(ev.target.closest('#set-install')){closeSheet();installSheet();return}if(ev.target.closest('#set-reset')){closeSheet();$('reset').click();return}if(ev.target.closest('#set-home')){closeSheet();title()}});
  $('bright').addEventListener('input',e=>{s.bright=+e.target.value;$('brv').textContent=ar(s.bright)+'٪';applySet();persist()})}
 function refreshScenes(){if(!$('s-studio').hidden)drawRoom();else if(!$('s-title').hidden)$('scene0').innerHTML=SCENE(save.items,ST())+'<img class="owner" src="img/px-owner.png" alt="">'}
-document.addEventListener('click',ev=>{if(ev.target.closest('[data-settings]')){SND.pick();setSheet()}if(ev.target.closest('[data-acct]')){SND.pick();if($('modal').hidden)acctSheet();else{closeSheet();acctSheet()}}});
+document.addEventListener('click',ev=>{if(ev.target.closest('#t-priv')){SND.pick();privSheet()}if(ev.target.closest('[data-settings]')){SND.pick();setSheet()}if(ev.target.closest('[data-acct]')){SND.pick();if($('modal').hidden)acctSheet();else{closeSheet();acctSheet()}}});
 // ── screens
 const SCREENS=['s-title','s-studio','s-talk','s-game','s-quiz','s-mini','s-done'];
 function show(id){SCREENS.forEach(s=>$(s).hidden=s!==id);closeSheet();window.scrollTo(0,0)}

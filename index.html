@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://wwxctbkcnlsfdhwznjzr.supabase.co wss://wwxctbkcnlsfdhwznjzr.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#76528B">
 <meta name="description" content="لعبة تعلّم أساسيات التصميم في كانفا للمبتدئين.">
@@ -39,7 +42,7 @@
     <div class="px lav">
       <h3>مبنية على البحث</h3>
       <p class="note" style="margin-top:6px">المهارة نفسها هي اللعب، والخطأ آمن بدون عقاب، وفيه أكثر من حل صحيح. الأيقونات من مكتبة <a class="ext" href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> المفتوحة، والخطوط عربية حقيقية من <a class="ext" href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a>، وكل طلب فيه روابط لشرح كانفا الرسمي وأمثلة حقيقية.</p>
-      <p class="note">العملاء وطلباتهم أمثلة خيالية للتجربة. <span id="t-savenote">التقدم ينحفظ في هذا المتصفح، ونقدر ننقله برمز الحفظ من الإعدادات.</span></p>
+      <p class="note">العملاء وطلباتهم أمثلة خيالية للتجربة. <span id="t-savenote">التقدم ينحفظ في هذا المتصفح.</span> <button class="linkbtn" id="t-priv" type="button">الخصوصية والأمان</button></p>
     </div>
   </div>
 </section>
@@ -156,6 +159,7 @@
 <div class="modal" id="modal" hidden><div class="px" id="modal-in" role="dialog" aria-modal="true"></div></div>
 <div class="confetti" id="confetti"></div>
 <script src="js/config.js"></script>
+<script src="js/privacy.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/data.js"></script>
 <script src="js/avatars.js"></script>
