@@ -94,9 +94,9 @@ function installSheet(){const ios=isIOS();openSheet(`<div class="sheet-h"><h2>${
  ios?`<p>تصير أيقونة على الشاشة الرئيسية، وتفتح كاملة بدون شريط المتصفح، وتقدمنا ما ينمسح.</p><ol class="steps"><li>نفتح الرابط في <b>سفاري</b>.</li><li>نضغط زر المشاركة ${IC('share')} تحت.</li><li>نختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`:
  instEv?`<p>تصير أيقونة على الشاشة الرئيسية، وتفتح كاملة بدون شريط المتصفح.</p><div class="row"><button class="btn" id="in-go">${IC('download')} نثبّتها الحين</button></div>`:`<p>من قائمة المتصفح ${IC('ellipsis-vertical')} نختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</p>`)+'</div>',async ev=>{if(ev.target.closest('#in-go')&&instEv){instEv.prompt();await instEv.userChoice;instEv=null;closeSheet()}})}
 function updateBar(reg){let b=$('upd-bar');if(b)return;b=document.createElement('div');b.id='upd-bar';b.className='updbar px';b.setAttribute('role','status');b.innerHTML=`${IC('sparkles')}<p>فيه نسخة جديدة من الاستوديو.</p><button class="btn" id="upd-go">نحدّث الحين</button>`;document.body.appendChild(b);
- $('upd-go').onclick=()=>{b.querySelector('button').disabled=true;const w=reg.waiting;if(w)w.postMessage('skip');else location.reload()}}
+ $('upd-go').onclick=()=>{window.__upd=1;b.querySelector('button').disabled=true;const w=reg.waiting;if(w)w.postMessage('skip');else location.reload()}}
 function initSW(){if(!CFG.site||!('serviceWorker' in navigator)||(location.protocol!=='https:'&&location.hostname!=='localhost'))return;let reloading=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading||!window.__upd)return;reloading=true;location.reload()});
  navigator.serviceWorker.register('sw.js').then(reg=>{const watch=w=>w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)updateBar(reg)});
   if(reg.waiting&&navigator.serviceWorker.controller)updateBar(reg);reg.addEventListener('updatefound',()=>watch(reg.installing));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),30*60*1000)}).catch(()=>{})}
