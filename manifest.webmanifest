@@ -1,0 +1,31 @@
+{
+ "name": "استوديو التصميم",
+ "short_name": "استوديو",
+ "description": "لعبة تعلّم أساسيات التصميم في كانفا: نصلّح تصاميم العملاء ونتعلم ليش التصميم المرتب يشتغل.",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#F8F5F0",
+ "theme_color": "#76528B",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#76528B">
+<meta name="description" content="لعبة تعلّم أساسيات التصميم في كانفا للمبتدئين.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="استوديو">
+<meta property="og:title" content="استوديو التصميم">
+<meta property="og:description" content="لعبة تعلّم أساسيات التصميم في كانفا للمبتدئين.">
+<meta property="og:image" content="icons/icon-512.png">
+<title>استوديو التصميم</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div class="wrap">
+
+<section id="s-title">
+  <div class="title">
+    <div class="scene" id="scene0"></div>
+    <div class="over">
+      <div class="logo">استوديو</div>
+      <div class="tagline">نتدرب في استوديو تصميم صغير: العملاء يجيبون تصاميم فيها أخطاء المبتدئين، ونصلّحها بأدوات تشبه كانفا، ونتعلم ليش التصميم المرتب يشتغل.</div>
+    </div>
+  </div>
+  <div class="below">
+    <div class="px">
+      <h2>كيف نلعب؟</h2>
+      <p>كل طلب يعلّمنا مهارة وحدة من كانفا. نصلّح التصميم بحرية بالطريقة اللي نشوفها، والفحص يعطينا نسبة. من ٦٠٪ نقدر نسلّم، وكل ما رفعنا النسبة انبسط العميل أكثر وتعلّق التصميم على جدار الاستوديو.</p>
+      <ul class="cats" id="t-cats"></ul>
+      <div class="row" style="margin-top:14px"><button class="btn big" id="start">ابدأ</button><button class="btn alt" data-settings data-ic="settings">الإعدادات</button><button class="btn alt" id="reset" hidden data-ic="trash-2">نبدأ من جديد</button></div>
+      <p class="note acctline" id="t-acct" hidden></p>
+    </div>
+    <div class="px lav">
+      <h3>مبنية على البحث</h3>
+      <p class="note" style="margin-top:6px">المهارة نفسها هي اللعب، والخطأ آمن بدون عقاب، وفيه أكثر من حل صحيح. الأيقونات من مكتبة <a class="ext" href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> المفتوحة، والخطوط عربية حقيقية من <a class="ext" href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a>، وكل طلب فيه روابط لشرح كانفا الرسمي وأمثلة حقيقية.</p>
+      <p class="note">العملاء وطلباتهم أمثلة خيالية للتجربة. <span id="t-savenote">التقدم ينحفظ في هذا المتصفح، ونقدر ننقله برمز الحفظ من الإعدادات.</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="s-studio" hidden>
+  <div class="hud top">
+    <div class="brand"><div class="logo">استوديو</div><span class="rank" id="skills-v" title="رتبة الاستوديو حسب عدد التسليمات الناجحة والسمعة">استوديو ناشئ</span></div>
+    <div class="repbox" title="سمعة الاستوديو: متوسط أفضل نسبة في كل طلب مسلّم"><span data-ic="star" class="repic"></span><span class="sr">السمعة</span><span class="meter"><i id="rep-bar" style="width:0"></i><b style="left:60%"></b></span><span class="pix" id="rep-v">٠٪</span></div>
+    <div class="ibtns"><button class="ib" id="snd" aria-label="الصوت" title="الصوت"></button><button class="ib" data-settings data-ic="settings" aria-label="الإعدادات" title="الإعدادات"></button></div>
+  </div>
+  <div class="scene" id="scene"></div>
+  <div class="below hub">
+    <div class="acctbar px" id="acct-bar" hidden><span data-ic="cloud-upload"></span><p>تقدمنا محفوظ في هذا الجهاز بس. نسجّل بالإيميل عشان ما يضيع ويرجع من أي جهاز.</p><button class="btn" data-acct>نحفظ في حساب</button></div>
+    <div class="say"><img id="st-face" src="img/h-welcome.webp" alt=""><div class="bubble pop" id="st-msg" aria-live="polite"></div></div>
+    <div class="map" id="map"></div>
+  </div>
+</section>
+
+<section id="s-talk" hidden>
+  <div class="talk">
+    <div class="scene" id="scene2"></div>
+    <div class="dlg">
+      <div class="portrait" id="t-por"></div>
+      <div class="px">
+        <div class="who" id="t-who"></div>
+        <div class="line" id="t-line" aria-live="polite"></div>
+        <a class="ext note" id="t-ref" target="_blank" rel="noopener"><span>نشوف أمثلة حقيقية من كانفا</span><span data-ic="external-link"></span></a>
+        <div class="acts"><button class="btn alt" data-home>لاحقاً</button><button class="btn" id="t-next">التالي</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="s-game" hidden>
+  <div class="hud">
+    <button class="chip" id="g-back" data-ic="arrow-right">الاستوديو</button>
+    <div class="crumb"><span class="note" id="g-crumb"></span><h2 id="g-title" style="font-size:20px"></h2></div>
+    <div class="ibtns"><button class="chip" id="skip" data-ic="skip-forward" hidden>تخطي</button><button class="chip" id="hint" data-ic="lightbulb">تلميح <span class="pix" id="hint-n"></span></button><button class="chip" id="howto" data-ic="book-open">في كانفا</button><button class="ib" data-settings data-ic="settings" aria-label="الإعدادات" title="الإعدادات"></button></div>
+  </div>
+  <div class="game">
+    <div class="work">
+      <div class="say"><img id="face" src="img/h-point.webp" alt=""><div class="bubble pop" id="msg" aria-live="polite"></div></div>
+      <div class="ctx" id="ctx" role="toolbar" aria-label="أدوات العنصر المحدد"></div>
+      <div class="desk"><div class="canvas" id="cv" aria-label="لوحة التصميم"></div></div>
+      <div class="tools" id="tools" role="toolbar" aria-label="أدوات الترتيب"></div>
+    </div>
+    <aside class="side">
+      <div class="px card-score">
+        <div class="scorebox"><div><div class="note">آخر فحص</div><div class="score" id="sc">--</div></div>
+          <div class="passline"><div class="note">التسليم من ٦٠٪</div><div class="meter"><i id="sc-bar" style="width:0"></i><b style="left:60%"></b></div></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="check">نفحص</button><button class="btn gold" id="deliver" disabled>نسلّم</button></div>
+      </div>
+      <div class="px lav" id="checkbox"><h3>قائمة الفحص</h3><p class="note" style="margin:2px 0 0">نضغط أي بند بعد الفحص عشان نشوف وين المشكلة على التصميم.</p><ul class="checks" id="checks"></ul></div>
+      <details class="px" id="layerbox" open><summary><h3>الطبقات</h3></summary><p class="note" style="margin:4px 0 0">الأعلى في القائمة هو الأعلى في التصميم.</p><ol class="layers" id="layers"></ol></details>
+    </aside>
+  </div>
+</section>
+
+<section id="s-quiz" hidden>
+  <div class="hud">
+    <button class="chip" id="q-back" data-ic="arrow-right">الاستوديو</button>
+    <div class="crumb"><span class="note" id="q-crumb"></span><h2 style="font-size:20px" id="q-h">بأي صيغة نحمّل؟</h2></div>
+  </div>
+  <div class="quiz">
+    <div class="px qcard">
+      <div class="say"><div class="portrait" id="q-por" style="width:72px"></div><div class="bubble" id="q-text" aria-live="polite"></div></div>
+      <div class="viewbox" style="margin-bottom:14px"><div class="canvas mini" id="q-cv" hidden style="box-shadow:0 0 0 3px var(--line)"></div></div><div class="qopts" id="q-opts"></div>
+      <div class="qfb" id="q-fb" hidden aria-live="polite"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="q-next" hidden>التالي</button></div>
+    </div>
+    <div class="side">
+      <div class="px lav"><h3>التقدم</h3><div class="dots" id="q-dots"></div><p class="note" style="margin-top:8px" id="q-note"></p></div>
+      <div class="px"><h3>في كانفا</h3><ul class="tips" id="q-tips"></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-mini" hidden>
+  <div class="hud">
+    <button class="chip" id="m-back" data-ic="arrow-right">نرجع للطلب</button>
+    <div class="crumb"><span class="note" id="m-crumb"></span><h2 style="font-size:20px">أيهم أحسن؟</h2></div>
+  </div>
+  <div class="px">
+    <div class="say"><img src="img/h-point.webp" alt=""><div class="bubble" id="m-msg" aria-live="polite"></div></div>
+    <div class="pair" id="m-pair"></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><div class="dots" id="m-dots"></div><button class="btn" id="m-next" hidden>الجولة الجاية</button></div>
+  </div>
+</section>
+
+<section id="s-done" hidden>
+  <div class="done">
+    <div class="px">
+      <div class="note" id="d-crumb"></div>
+      <div class="row" style="align-items:flex-end;gap:16px;margin-top:4px"><div class="bigscore" id="d-score">٠٪</div><div style="flex:1 1 200px"><div class="grade" id="d-grade"></div><p class="note" style="margin:6px 0 0" id="d-sum"></p></div></div>
+      <div id="d-canvas">
+        <div class="tabs" role="tablist"><button role="tab" data-v="before" aria-selected="false">قبل</button><button role="tab" data-v="after" aria-selected="true">تصميمنا</button><button role="tab" data-v="ref" aria-selected="false">حل مقترح</button></div>
+        <div class="viewbox"><div class="canvas mini" id="cv-view"></div></div>
+        <p class="note" id="v-note" style="text-align:center;margin-top:8px"></p>
+      </div>
+      <ul class="qsum" id="d-quiz" hidden></ul>
+      <div class="parts" id="parts"></div>
+    </div>
+    <div class="side">
+      <div class="say"><div class="portrait" id="d-por" style="width:72px"></div><div class="bubble pop" id="d-react"></div></div>
+      <div class="px lav" id="giftbox" hidden><h3 id="gift-h">هدية للاستوديو</h3><p class="note" style="margin:4px 0 0" id="gift-p">نختار قطعة وحدة تنضاف للغرفة:</p><div class="gifts" id="gifts"></div></div>
+      <div class="px share" id="sharebox"><h3>نشارك قبل وبعد</h3><button class="btn alt" id="mkshare" style="margin-top:8px">نجهّز صورة المشاركة</button><img id="shareimg" alt="صورة قبل وبعد" hidden><p class="note" id="sharehint" hidden>ضغطة مطوّلة على الصورة (أو الزر الأيمن) لحفظها أو إرسالها.</p></div>
+      <div class="px lav"><h3>نطبّقها في كانفا</h3><ul class="tips" id="d-tips"></ul><p class="note" style="margin-top:10px" id="credits"></p></div>
+      <div class="row"><button class="btn alt" id="again">نحسّن النسبة</button><button class="btn" id="tostudio">للاستوديو</button></div>
+    </div>
+  </div>
+</section>
+
+</div>
+<div class="modal" id="modal" hidden><div class="px" id="modal-in" role="dialog" aria-modal="true"></div></div>
+<div class="confetti" id="confetti"></div>
+<script src="js/config.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="js/avatars.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
